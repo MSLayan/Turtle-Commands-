@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Turtle • GraphicsWindow • TextWindow — Builder (Light)</title>
+  <style>
+    :root{
+      --bg:#f8fafc; --panel:#ffffff; --ink:#0f172a; --muted:#64748b;
+      --primary:#2563eb; --primary-weak:#dbeafe; --line:#e2e8f0;
+      --chip:#eef2ff; --chip-border:#c7d2fe; --canvas:#ffffff; --console:#0b1020; --console-ink:#d1f5ff;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; color:var(--ink); font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
+      background:
+        radial-gradient(900px 400px at -20% -20%, rgba(37,99,235,.06) 0, transparent 60%),
+        radial-gradient(900px 400px at 120% -20%, rgba(99,102,241,.06) 0, transparent 60%),
+        var(--bg);
+    }
+    header, footer{
+      padding:16px 20px; border-bottom:1px solid var(--line); background:#f9fbff;
+    }
+    footer{border-top:1px solid var(--line); border-bottom:none; color:var(--muted)}
+    h1{
+      margin:0; font-weight:900; letter-spacing:.2px;
+      background:linear-gradient(90deg,#2563eb,#7c3aed); -webkit-background-clip:text; background-clip:text; color:transparent;
+    }
+    .sub{color:var(--muted); margin-top:6px}
+    main{display:grid; grid-template-columns:360px 1fr 380px; gap:14px; padding:14px}
+    .panel{
+      background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:12px;
+      box-shadow:0 10px 24px rgba(15,23,42,.04);
+      position:relative;
+    }
+    .title{font-weight:800; margin:0 0 10px; color:#1d4ed8}
+    .badge{
+      position:absolute; top:12px; right:12px; font-size:12px; font-weight:900;
+      color:#0b1020; background:#a5b4fc; padding:4px 10px; border-radius:999px;
+      border:1px solid #818cf8;
+    }
+    .group{margin-bottom:12px}
+    .group h4{margin:6px 0 8px; color:var(--muted); font-weight:800}
+    .list{display:flex; flex-wrap:wrap; gap:8px}
+    .chip{
+      padding:8px 12px; border:1px solid var(--chip-border); border-radius:999px; cursor:pointer;
+      font-weight:800; background:var(--chip); color:#1e40af;
+    }
+    .chip:hover{filter:brightness(1.03)}
+    .row{
+      display:flex; gap:8px; align-items:center; padding:10px; border:1px solid var(--line);
+      border-radius:12px; background:#fff
+    }
+    .cmd{font-weight:900; min-width:170px; color:#1d4ed8}
+    .num, .sel, .str{
+      padding:8px 10px; border:1px solid var(--line); border-radius:10px; background:#fff; color:var(--ink);
+      min-width:96px; font-family: ui-monospace, Menlo, Consolas, monospace;
+    }
+    .controls{margin-inline-start:auto; display:flex; gap:6px}
+    .btn{
+      padding:8px 10px; border:1px solid var(--line); border-radius:10px; cursor:pointer; font-weight:800;
+      background:#fff; color:var(--ink);
+    }
+    .btn:hover{filter:brightness(1.02)}
+    .btn.primary{background:var(--primary); color:#fff; border-color:#1d4ed8}
+    .btn.ghost{background:#f1f5f9}
+    .btn.outline{background:#fff; border:1px dashed #93c5fd}
+    .stack{display:flex; flex-direction:column; gap:8px; min-height:220px}
+    .grid{display:grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap:8px}
+    canvas{width:100%; height:420px; background:var(--canvas); border:2px dashed #bfdbfe; border-radius:12px}
+    .console{
+      height:160px; overflow:auto; background:var(--console); border:2px dashed #1f2a4d; border-radius:12px;
+      padding:8px; font-family: ui-monospace, Menlo, Consolas, monospace; color:var(--console-ink);
+    }
+    .console .line{margin:0 0 6px}
+    textarea.code{
+      width:100%; height:180px; background:#f8fafc; color:#0f172a; border:1px dashed #bfdbfe;
+      border-radius:12px; padding:10px; font-family: ui-monospace, Menlo, Consolas, monospace;
+    }
+    label.small{color:var(--muted); font-size:.9rem; display:block; margin:8px 0 6px}
+    .hint{color:var(--muted); font-size:.92rem; margin-top:6px}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Turtle • GraphicsWindow • TextWindow — Builder</h1>
+    <p class="sub">ابنوا السكربت بأنفسكم: اختاروا الأمر ⟶ عدّلوا القيم ⟶ رتّبوا الخطوات ⟶ <b>Run</b>. (الدوران الموجب = مع عقارب الساعة)</p>
+  </header>
+
+  <main>
+    <!-- LEFT: Commands -->
+    <section class="panel">
+      <h3 class="title">Commands</h3>
+
+      <div class="group">
+        <h4>Turtle</h4>
+        <div class="list" id="turtleList"></div>
+      </div>
+
+      <div class="group">
+        <h4>GraphicsWindow</h4>
+        <div class="list" id="gwList"></div>
+      </div>
+
+      <div class="group">
+        <h4>TextWindow <span class="badge">NEW COMMAND</span></h4>
+        <div class="list" id="twList"></div>
+        <p class="hint">WriteLine تطبع في “Mini Console”. Read يطلب إدخال ويحفظه كمتغيّر.</p>
+      </div>
+
+      <h4 class="title" style="margin-top:14px;">Start / Speed</h4>
+      <div class="grid">
+        <label class="small">StartX <input type="number" id="startX" class="num" value="320"></label>
+        <label class="small">StartY <input type="number" id="startY" class="num" value="240"></label>
+        <label class="small">Angle° <input type="number" id="startA" class="num" value="0"></label>
+        <label class="small">Init Speed (ms/step) <input type="number" id="speed" class="num" value="200"></label>
+      </div>
+    </section>
+
+    <!-- MIDDLE: Canvas + console -->
+    <section class="panel">
+      <h3 class="title">GraphicsWindow</h3>
+      <canvas id="cv" width="700" height="420"></canvas>
+      <div style="display:flex; gap:8px; margin-top:10px">
+        <button id="run" class="btn primary">Run</button>
+        <button id="clear" class="btn ghost">Clear Canvas</button>
+        <button id="reset" class="btn ghost">Reset Steps</button>
+      </div>
+
+      <h3 class="title" style="margin-top:12px;">Mini Console (TextWindow)</h3>
+      <div id="console" class="console" aria-live="polite"></div>
+    </section>
+
+    <!-- RIGHT: Steps + SB code -->
+    <section class="panel">
+      <h3 class="title">Steps (Bottom ↑ Top)</h3>
+      <div id="stack" class="stack" aria-label="Steps"></div>
+
+      <label class="small">Generated Small Basic code</label>
+      <textarea id="sbCode" class="code" readonly></textarea>
+      <div style="display:flex; gap:8px; margin-top:8px;">
+        <button id="copyCode" class="btn outline">Copy SB Code</button>
+      </div>
+
+      <p class="hint">لتغيير السرعة أثناء التنفيذ أضيفوا خطوة <b>Turtle.Speed</b> في أي مكان.</p>
+    </section>
+  </main>
+
+  <footer>
+    <p>© Class demo — Light classroom style.</p>
+  </footer>
+
+  <script>
+    /* ===== Catalog ===== */
+    const CMD = {
+      turtle: [
+        { key:'Move',     label:'Turtle.Move(distance)',  params:[num('distance', -2000, 4000, 10, 100)] },
+        { key:'Turn',     label:'Turtle.Turn(angle°)',    params:[num('angle', -360, 360, 5, 90)] },
+        { key:'PenDown',  label:'Turtle.PenDown()',       params:[] },
+        { key:'PenUp',    label:'Turtle.PenUp()',         params:[] },
+        { key:'Speed',    label:'Turtle.Speed(ms/step)',  params:[num('delay', 0, 2000, 10, 200)] },
+      ],
+      graphics: [
+        { key:'PenColor', label:'GraphicsWindow.PenColor(color)', params:[sel('color', ['Black','Blue','Red','Green','Purple','Orange','Gray'],'Black')] },
+        { key:'PenWidth', label:'GraphicsWindow.PenWidth(px)',    params:[num('width', 1, 30, 1, 2)] },
+        { key:'DrawEllipse', label:'GraphicsWindow.DrawEllipse(x,y,width,height)', params:[
+          num('x', -4000, 8000, 5, 240),
+          num('y', -4000, 8000, 5, 160),
+          num('width', 1, 4000, 5, 140),
+          num('height',1, 4000, 5, 90),
+        ]},
+      ],
+      text: [
+        { key:'WriteLine', label:'TextWindow.WriteLine(text/expr)', params:[str('text','"Hello " + name + "!"')] },
+        { key:'Read',      label:'TextWindow.Read(varName)',        params:[str('var','name')] },
+      ]
+    };
+    function num(name, min, max, step, def){ return {type:'number', name, min, max, step, def}; }
+    function sel(name, options, def){ return {type:'select', name, options, def}; }
+    function str(name, def){ return {type:'string', name, def}; }
+
+    /* ===== Elements ===== */
+    const turtleList = document.getElementById('turtleList');
+    const gwList = document.getElementById('gwList');
+    const twList = document.getElementById('twList');
+    const stack = document.getElementById('stack');
+    const cv = document.getElementById('cv');
+    const ctx = cv.getContext('2d');
+    const startX = document.getElementById('startX');
+    const startY = document.getElementById('startY');
+    const startA = document.getElementById('startA');
+    const speed  = document.getElementById('speed');
+    const runBtn = document.getElementById('run');
+    const clearBtn = document.getElementById('clear');
+    const resetBtn = document.getElementById('reset');
+    const sbCode = document.getElementById('sbCode');
+    const copyCode = document.getElementById('copyCode');
+    const consoleBox = document.getElementById('console'); /* ← تعريف وحيد (لا تكرار) */
+
+    /* ===== Build chips ===== */
+    buildChips(turtleList, CMD.turtle);
+    buildChips(gwList, CMD.graphics);
+    buildChips(twList, CMD.text);
+
+    function buildChips(container, items){
+      container.innerHTML = '';
+      items.forEach(c=>{
+        const b = document.createElement('button');
+        b.className='chip';
+        b.textContent = c.label;
+        b.title='Click to add';
+        b.addEventListener('click', ()=> addRow(c));
+        container.appendChild(b);
+      });
+    }
+
+    function addRow(def){
+      const row = document.createElement('div');
+      row.className='row';
+      row.dataset.key = def.key;
+
+      const left = document.createElement('div');
+      left.className='cmd';
+      left.textContent = def.label.split('(')[0];
+
+      const inputs = document.createElement('div');
+      inputs.style.display='flex'; inputs.style.flexWrap='wrap'; inputs.style.gap='8px';
+
+      def.params.forEach(p=>{
+        const w = makeInput(p);
+        inputs.appendChild(w.wrap);
+      });
+
+      const ctrls = document.createElement('div');
+      ctrls.className='controls';
+      ctrls.append(
+        mkBtn('↑','btn ghost', ()=> moveRow(row,-1)),
+        mkBtn('↓','btn ghost', ()=> moveRow(row, 1)),
+        mkBtn('✖','btn ghost', ()=> { row.remove(); renderSB(); })
+      );
+
+      row.append(left, inputs, ctrls);
+      stack.appendChild(row);
+      renderSB();
+    }
+
+    function makeInput(p){
+      const wrap = document.createElement('label');
+      wrap.className='small'; wrap.style.margin='0'; wrap.style.color='var(--muted)';
+      wrap.textContent = p.name + ' ';
+      let el;
+      if(p.type==='number'){
+        el = document.createElement('input');
+        el.type='number'; el.className='num';
+        if(p.min!=null) el.min=p.min;
+        if(p.max!=null) el.max=p.max;
+        if(p.step!=null) el.step=p.step;
+        el.value = p.def;
+      }else if(p.type==='select'){
+        el = document.createElement('select');
+        el.className='sel';
+        p.options.forEach(o=>{
+          const opt=document.createElement('option');
+          opt.value=o; opt.textContent=o; el.appendChild(opt);
+        });
+        el.value = p.def;
+      }else{
+        el = document.createElement('input');
+        el.type='text'; el.className='str';
+        el.value = p.def ?? '';
+      }
+      el.dataset.name=p.name; el.dataset.type=p.type;
+      el.addEventListener('input', renderSB);
+      wrap.appendChild(el);
+      return {wrap, el};
+    }
+
+    function mkBtn(txt, cls, onClick){ const b=document.createElement('button'); b.className=cls; b.textContent=txt; b.addEventListener('click',onClick); return b; }
+    function moveRow(el,dir){
+      if(dir<0 && el.previousElementSibling) stack.insertBefore(el, el.previousElementSibling);
+      else if(dir>0 && el.nextElementSibling) stack.insertBefore(el.nextElementSibling, el);
+      renderSB();
+    }
+
+    function readProgram(){
+      const steps=[];
+      stack.querySelectorAll('.row').forEach(r=>{
+        const key = r.dataset.key;
+        const def = [...CMD.turtle, ...CMD.graphics, ...CMD.text].find(c=>c.key===key);
+        const args={};
+        def.params.forEach(p=>{
+          const el = r.querySelector(`[data-name="${p.name}"]`);
+          if(p.type==='number') args[p.name] = Number(el.value);
+          else if(p.type==='select') args[p.name] = el.value;
+          else args[p.name] = el.value;
+        });
+        steps.push({key, args});
+      });
+      return steps;
+    }
+
+    /* ===== SB Code generator ===== */
+    function renderSB(){
+      const s = readProgram();
+      const lines = [];
+      lines.push('// Auto-generated from builder');
+      lines.push('GraphicsWindow.PenWidth = 2');
+      lines.push('GraphicsWindow.PenColor = "Black"');
+      lines.push(`Turtle.X = ${Number(startX.value)||0}`);
+      lines.push(`Turtle.Y = ${Number(startY.value)||0}`);
+      lines.push(`Turtle.Angle = ${Number(startA.value)||0}`);
+      lines.push('');
+      s.forEach(step=>{
+        switch(step.key){
+          case 'Move': lines.push(`Turtle.Move(${step.args.distance})`); break;
+          case 'Turn': lines.push(`Turtle.Turn(${step.args.angle})`); break;
+          case 'PenDown': lines.push('Turtle.PenDown()'); break;
+          case 'PenUp': lines.push('Turtle.PenUp()'); break;
+          case 'Speed': lines.push(`Turtle.Speed = ${Math.max(0,step.args.delay)}`); break;
+          case 'PenColor': lines.push(`GraphicsWindow.PenColor = "${step.args.color}"`); break;
+          case 'PenWidth': lines.push(`GraphicsWindow.PenWidth = ${step.args.width}`); break;
+          case 'DrawEllipse': lines.push(`GraphicsWindow.DrawEllipse(${step.args.x}, ${step.args.y}, ${step.args.width}, ${step.args.height})`); break;
+          case 'WriteLine': {
+            const expr = String(step.args.text ?? '');
+            if (needsRawExpr(expr)) lines.push(`TextWindow.WriteLine(${expr})`);
+            else lines.push(`TextWindow.WriteLine("${escapeSB(expr)}")`);
+            break;
+          }
+          case 'Read': lines.push(`${step.args.var} = TextWindow.Read()`); break;
+        }
+      });
+      sbCode.value = lines.join('\n');
+    }
+    function escapeSB(s){ return String(s).replace(/"/g,'\\"'); }
+    function needsRawExpr(expr){
+      if (expr == null) return false;
+      const s = String(expr).trim();
+      let inQ = false, prev = '';
+      for (let i=0;i<s.length;i++){
+        const ch = s[i];
+        if ((ch === '"' || ch === "'") && prev !== '\\') inQ = !inQ;
+        if (ch === '+' && !inQ) return true;
+        prev = ch;
+      }
+      const isQuoted = (s.startsWith('"') && s.endsWith('"')) || (s.startsWith("'") && s.endsWith("'"));
+      if (!isQuoted && /^[A-Za-z_][A-Za-z0-9_]*$/.test(s)) return true;
+      return false;
+    }
+
+    /* ===== Engine (canvas + mini console) ===== */
+    let penDown=true, penColor='#000000', penWidth=2;
+
+    function colorMap(name){
+      const m = {Black:'#000000', Blue:'#2563eb', Red:'#ef4444', Green:'#059669', Purple:'#7c3aed', Orange:'#f97316', Gray:'#475569'};
+      return m[name] || '#000000';
+    }
+    function deg2rad(d){ return d*Math.PI/180; }
+
+    function consoleClear(){ consoleBox.innerHTML=''; }
+    function consolePrint(text){
+      const p=document.createElement('p'); p.className='line';
+      p.textContent = text; consoleBox.appendChild(p);
+      consoleBox.scrollTop = consoleBox.scrollHeight;
+    }
+
+    function drawLine(x1,y1,x2,y2){
+      if(!penDown) return;
+      ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2);
+      ctx.lineWidth = penWidth; ctx.strokeStyle = penColor; ctx.stroke();
+    }
+    function drawEllipse(x,y,w,h){
+      ctx.beginPath();
+      ctx.ellipse(x + w/2, y + h/2, Math.abs(w/2), Math.abs(h/2), 0, 0, Math.PI*2);
+      ctx.lineWidth = penWidth; ctx.strokeStyle = penColor; ctx.stroke();
+    }
+
+    // تقييم "Hello " + name + "!"
+    function evalSBExpression(expr, vars){
+      if (expr == null) return '';
+      let s = String(expr).trim();
+
+      // إزالة قوسين خارجيين إذا كانا يحيطان التعبير بالكامل
+      if (s.startsWith('(') && s.endsWith(')')) {
+        let depth = 0, ok = true;
+        for (let i=0;i<s.length;i++){
+          if (s[i] === '(') depth++;
+          else if (s[i] === ')') depth--;
+          if (depth === 0 && i < s.length-1) { ok = false; break; }
+        }
+        if (ok) s = s.slice(1, -1).trim();
+      }
+
+      // هل يوجد + خارج الاقتباسات؟
+      const hasPlusOutsideQuotes = (()=>{
+        let inQ=false, prev='';
+        for(let i=0;i<s.length;i++){
+          const ch=s[i];
+          if((ch==='\"'||ch=="'") && prev!=='\\') inQ=!inQ;
+          if(ch==='+' && !inQ) return true;
+          prev=ch;
+        }
+        return false;
+      })();
+
+      if (!hasPlusOutsideQuotes){
+        if ( (s.startsWith('"') && s.endsWith('"')) || (s.startsWith("'") && s.endsWith("'")) ){
+          return s.slice(1,-1);
+        }
+        return String(vars[s] ?? s);
+      }
+
+      // تفكيك على +
+      const parts = [];
+      let buf = '', inQ = false, prev = '';
+      for (let i=0;i<s.length;i++){
+        const ch = s[i];
+        if ((ch === '"' || ch === "'") && prev !== '\\') { inQ = !inQ; buf += ch; }
+        else if (ch === '+' && !inQ) { parts.push(buf.trim()); buf = ''; }
+        else { buf += ch; }
+        prev = ch;
+      }
+      if (buf.trim().length) parts.push(buf.trim());
+
+      const evalPart = (t)=>{
+        t = t.trim();
+        if ( (t.startsWith('"') && t.endsWith('"')) || (t.startsWith("'") && t.endsWith("'")) ){
+          return t.slice(1,-1);
+        }
+        return String(vars[t] ?? '');
+      };
+
+      return parts.map(evalPart).join('');
+    }
+
+    async function runProgram(){
+      const steps = readProgram();
+      ctx.clearRect(0,0,cv.width,cv.height);
+      consoleClear();
+
+      let x = Number(startX.value)||320;
+      let y = Number(startY.value)||240;
+      let angle = Number(startA.value)||0;
+      penDown = true; penColor = '#000000'; penWidth = 2;
+      let delay = Math.max(0, Number(speed.value)||0);
+
+      const vars = {}; // تخزين قيم TextWindow.Read
+
+      for(const s of steps){
+        switch(s.key){
+          case 'PenDown': penDown=true; break;
+          case 'PenUp':   penDown=false; break;
+          case 'PenColor': penColor = colorMap(s.args.color); break;
+          case 'PenWidth': penWidth = Math.max(1, Math.min(50, s.args.width||2)); break;
+          case 'Speed': delay = Math.max(0, Number(s.args.delay)||0); break;
+
+          case 'Move': {
+            const d = Number(s.args.distance)||0;
+            const nx = x + d * Math.cos(deg2rad(angle));
+            const ny = y + d * Math.sin(deg2rad(angle));
+            drawLine(x,y,nx,ny); x=nx; y=ny;
+            break;
+          }
+          case 'Turn': angle = (angle + Number(s.args.angle||0)) % 360; break;
+          case 'DrawEllipse': drawEllipse(Number(s.args.x)||0, Number(s.args.y)||0, Number(s.args.width)||0, Number(s.args.height)||0); break;
+
+          case 'WriteLine': {
+            const out = evalSBExpression(s.args.text, vars);
+            consolePrint(out);
+            break;
+          }
+          case 'Read': {
+            const v = String(prompt(`TextWindow.Read ➜ ${s.args.var}`) ?? '');
+            vars[s.args.var] = v;
+            consolePrint(`${s.args.var} = ${v}`);
+            break;
+          }
+        }
+        if(delay) await new Promise(r=>setTimeout(r, delay));
+      }
+    }
+
+    /* ===== Events ===== */
+    runBtn.addEventListener('click', runProgram);
+    clearBtn.addEventListener('click', ()=> ctx.clearRect(0,0,cv.width,cv.height));
+    resetBtn.addEventListener('click', ()=> { stack.innerHTML=''; renderSB(); });
+    ['startX','startY','startA','speed'].forEach(id=> document.getElementById(id).addEventListener('input', renderSB));
+
+    // Init
+    renderSB();
+  </script>
+</body>
+</html>
